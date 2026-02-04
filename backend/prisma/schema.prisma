@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum JobStatus {
+  pending
+  running
+  completed
+  failed
+}
+
+model Job {
+  id          String      @id @default(uuid())
+  taskName    String      @db.VarChar(255)
+  payload     Json
+  priority    Priority    @default(MEDIUM)
+  status      JobStatus   @default(pending)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  completedAt DateTime?
+
+  webhookLogs WebhookLog[]
+
+  @@index([status])
+  @@index([priority])
+  @@index([createdAt])
+  @@map("jobs")
+}
+
+model WebhookLog {
+  id         String   @id @default(uuid())
+  jobId      String
+  url        String   @db.VarChar(500)
+  payload    Json
+  response   Json?
+  statusCode Int?
+  success    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@map("webhook_logs")
+}
